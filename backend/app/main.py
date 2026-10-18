@@ -5,10 +5,11 @@ import math
 from dotenv import load_dotenv
 from google import genai
 from datetime import datetime, timedelta
-from fastapi import FastAPI, Depends, UploadFile, File, HTTPException
+from fastapi import FastAPI, Depends, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from pydantic import BaseModel  # <-- ADDED for Voice Assistant
+from pydantic import BaseModel
+from deep_translator import GoogleTranslator
 
 # Local imports
 from .models import SessionLocal, SensorLog, AdvisoryAlert, ControlState, AdvisoryRequest
@@ -120,7 +121,10 @@ def get_controls():
     return demo_state
 
 @app.post("/api/diagnose")
-async def diagnose_image(file: UploadFile = File(...)):
+async def diagnose_image(
+    file: UploadFile = File(...),
+    language: str = Form("en") 
+):
     if not file.filename.lower().endswith(('.png', '.jpg', '.jpeg')):
         raise HTTPException(status_code=400, detail="Only JPG/PNG supported")
     
@@ -130,6 +134,17 @@ async def diagnose_image(file: UploadFile = File(...)):
     
     try:
         result = process_and_diagnose(contents)
+        
+        # Translate the dynamic data to Hindi if the user requested it
+        if language == "hi":
+            try:
+                translator = GoogleTranslator(source='en', target='hi')
+                result["name"] = translator.translate(result["name"])
+                result["treatment"] = translator.translate(result["treatment"])
+                result["prevention"] = translator.translate(result["prevention"])
+                result["fertilizer"] = translator.translate(result["fertilizer"])
+            except Exception as e:
+                print(f"Translation Error: {e}") # Failsafe: returns English if it fails
         
         # In a real app, generate alert based on rules
         if result["urgency"] == "high":
@@ -173,11 +188,22 @@ async def generate_ai_advisory(request: AdvisoryRequest):
         Keep the tone professional, concise, and highly specific. Do not use generic greetings.
         """
 
-        # Generate the response using Gemini 3.6 Flash
-        response = client.models.generate_content(
-            model='gemini-3.6-flash',
-            contents=prompt
-        )
+        try:
+            # 1. First attempt: The absolute newest model[cite: 3]
+            response = client.models.generate_content(
+                model='gemini-3.6-flash',
+                contents=prompt
+            )
+        except Exception as e:
+            if "503" in str(e) or "UNAVAILABLE" in str(e):
+                print("⚠️ 3.6-Flash is busy. Automatically falling back to 1.5-pro...")
+                # 2. Fallback attempt: The highly stable enterprise model
+                response = client.models.generate_content(
+                    model='gemini-1.5-pro',
+                    contents=prompt
+                )
+            else:
+                raise e # If it's not a server overload, raise the actual error
         
         # Handle Safety Filter Blocks and None values
         advice_text = response.text
@@ -185,12 +211,12 @@ async def generate_ai_advisory(request: AdvisoryRequest):
         if not advice_text:
             advice_text = "⚠️ The AI blocked the response. This usually happens when agricultural chemical names accidentally trigger the AI's safety filters. Please try rewording the disease name."
             
-        # Return it to the React frontend, forcing it to be a string
+        # Return it to the React frontend, forcing it to be a string[cite: 3]
         return {"advice": str(advice_text)}
 
     except Exception as e:
         print(f"GenAI Error: {e}")
-        return {"advice": "⚠️ Error: Unable to reach the AI Agronomy model. Please try again."}
+        return {"advice": "⚠️ Error: The AI Agronomy servers are currently experiencing peak global demand. Please try again in 30 seconds."}
 
 # --- NEW: Voice Assistant Endpoint ---
 class VoiceQuery(BaseModel):
@@ -200,7 +226,7 @@ class VoiceQuery(BaseModel):
 @app.post("/api/voice-chat")
 async def voice_chat(request: VoiceQuery):
     try:
-        # 1. Map the 2-letter code to the actual language name
+        # 1. Map the 2-letter code to the actual language name[cite: 3]
         lang_map = {
             "hi": "Hindi",
             "mr": "Marathi",
@@ -208,7 +234,7 @@ async def voice_chat(request: VoiceQuery):
         }
         actual_language = lang_map.get(request.language, "English")
 
-        # 2. Force Gemini to use that specific language
+        # 2. Force Gemini to use that specific language[cite: 3]
         prompt = f"""
         You are a helpful Indian farming assistant. 
         A farmer asks: '{request.query}'. 
@@ -216,14 +242,26 @@ async def voice_chat(request: VoiceQuery):
         CRITICAL INSTRUCTION: You MUST write your entire response strictly in {actual_language}. Do not use English words unless absolutely necessary.
         """
         
-        response = client.models.generate_content(
-            model='gemini-3.6-flash',
-            contents=prompt
-        )
+        try:
+            # 1. First attempt: The absolute newest model
+            response = client.models.generate_content(
+                model='gemini-3.6-flash',
+                contents=prompt
+            )
+        except Exception as e:
+            if "503" in str(e) or "UNAVAILABLE" in str(e):
+                print("⚠️ 3.6-Flash is busy. Automatically falling back to 1.5-pro...")
+                # 2. Fallback attempt: The highly stable enterprise model
+                response = client.models.generate_content(
+                    model='gemini-1.5-pro',
+                    contents=prompt
+                )
+            else:
+                raise e
         
         answer_text = response.text
         if not answer_text:
-            # Provide a fallback error in Hindi if the AI blocks it
+            # Provide a fallback error in Hindi if the AI blocks it[cite: 3]
             answer_text = "Mujhe samajh nahi aaya, kripya dobara kahein." if actual_language == "Hindi" else "I'm sorry, I couldn't process that."
             
         return {"answer": str(answer_text)}

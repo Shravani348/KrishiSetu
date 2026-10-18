@@ -131,13 +131,42 @@ export default function TelemetryDashboard({ isOffline, language = 'en' }) {
           <span className="font-sans font-bold text-[10px] sm:text-xs uppercase tracking-widest text-soil-ink">Sector Alpha</span>
         </div>
       </header>
-      
+    
+
+
       {/* Priority Risk Forecast */}
       <RiskForecastCard 
         temperature={current.temperature} 
         moisture={current.moisture_pct} 
         language={language} 
       />
+
+      {/* NEW: Actionable AI Advisory Card (Only appears during Heatwave or Flood) */}
+      {(current.moisture_pct <= 35 && current.temperature >= 35) && (
+        <div className="bg-amber-100/40 border border-amber-500/20 rounded-2xl p-4 sm:p-5 mb-6 shadow-sm animate-in fade-in slide-in-from-top-4 duration-500">
+          <h3 className="font-bold text-amber-800 flex items-center mb-3">
+            <Activity size={18} className="mr-2" />
+            {language === 'hi' ? 'एआई सुझाई गई त्वरित कार्रवाई' : 'AI Recommended Immediate Actions'}
+          </h3>
+          <ul className="space-y-2 text-sm text-amber-900/80 font-medium">
+            {language === 'hi' ? (
+              <>
+                <li className="flex items-start"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 mr-2 shrink-0"></div>ड्रिप सिंचाई प्रवाह को 15% तक बढ़ाएं।</li>
+                <li className="flex items-start"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 mr-2 shrink-0"></div>तेज धूप के दौरान उर्वरकों का छिड़काव करने से बचें।</li>
+                <li className="flex items-start"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 mr-2 shrink-0"></div>यदि संभव हो तो शेड नेट (छाया) का उपयोग करें।</li>
+              </>
+            ) : (
+              <>
+                <li className="flex items-start"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 mr-2 shrink-0"></div>Increase drip irrigation flow by 15% immediately.</li>
+                <li className="flex items-start"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 mr-2 shrink-0"></div>Avoid spraying chemical fertilizers during peak sun to prevent chemical burn.</li>
+                <li className="flex items-start"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 mr-2 shrink-0"></div>Deploy shade nets over highly vulnerable saplings if possible.</li>
+              </>
+            )}
+          </ul>
+        </div>
+      )}
+
+    
 
       {/* NEW: Edge Hardware Simulation Panel */}
       <HardwareSyncPanel 

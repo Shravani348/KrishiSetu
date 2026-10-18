@@ -9,13 +9,18 @@ export const api = {
   updateAlert: (id, status) => axios.patch(`${API_BASE}/alerts/${id}`, { status }),
   getControls: () => axios.get(`${API_BASE}/controls`),
   updateControls: (data) => axios.post(`${API_BASE}/controls`, data),
-  diagnoseImage: (file) => {
+  
+  // ✅ UPDATED: Now accepts language and sends it to the FastAPI backend
+  diagnoseImage: (file, language = 'en') => {
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('language', language); // Sends 'en' or 'hi' to trigger Python translation
+    
     return axios.post(`${API_BASE}/diagnose`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
+  
   getAIAdvice: (data) => axios.post(`${API_BASE}/advice`, data),
   askVoiceAssistant: (query, language) => axios.post(`${API_BASE}/voice-chat`, { query, language })
 };

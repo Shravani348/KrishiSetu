@@ -14,9 +14,11 @@
     "@emotion/styled": "^11.11.0",
     "@mui/material": "^5.14.11",
     "axios": "^1.5.0",
+    "i18next": "^26.4.2",
     "lucide-react": "^0.279.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-i18next": "^17.0.14",
     "react-markdown": "^10.1.0",
     "recharts": "^2.8.0"
   },

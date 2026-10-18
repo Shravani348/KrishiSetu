@@ -17,7 +17,8 @@ export default function DiagnosisScanner({ onGetTreatment, language = 'en', isOf
     setError('');
     
     try {
-      const res = await api.diagnoseImage(selected);
+      // ✅ NEW: We now pass the current language to the API file
+      const res = await api.diagnoseImage(selected, language);
       setResult(res.data);
     } catch (err) {
       setError('Unable to analyze image. Ensure backend is running.');
@@ -272,7 +273,7 @@ export default function DiagnosisScanner({ onGetTreatment, language = 'en', isOf
                       className="flex-1 sm:flex-none group relative inline-flex items-center justify-center space-x-2 sm:space-x-3 bg-[#1E1911] text-husk-cream px-5 sm:px-8 py-3 sm:py-3.5 rounded-full font-bold shadow-[0_8px_20px_rgba(43,36,25,0.2)] hover:shadow-[0_12px_25px_rgba(43,36,25,0.3)] hover:-translate-y-1 transition-all duration-300 overflow-hidden min-w-[200px]"
                     >
                       <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
-                      <span className="relative z-10 text-sm sm:text-base whitespace-nowrap">Scan another leaf</span>
+                      <span className="relative z-10 text-sm sm:text-base whitespace-nowrap">{language === 'hi' ? 'दूसरी पत्ती स्कैन करें' : 'Scan another leaf'}</span>
                       <UploadCloud className="relative z-10 group-hover:-translate-y-1 transition-transform duration-300 w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                     </button>
                   </div>
